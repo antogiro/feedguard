@@ -10,12 +10,16 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "feedguard.db"
+def _get_db_path() -> Path:
+    if os.environ.get("VERCEL"):
+        return Path("/tmp/feedguard.db")
+    p = Path(__file__).resolve().parent.parent / "data" / "feedguard.db"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p
 
 
 def _connect() -> sqlite3.Connection:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(_get_db_path())
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS waitlist (
@@ -55,7 +59,10 @@ def send_discord_event(message: str) -> None:
         except Exception:
             pass
 
-    threading.Thread(target=_post, daemon=True).start()
+    if os.environ.get("VERCEL"):
+        _post()
+    else:
+        threading.Thread(target=_post, daemon=True).start()
 
 
 def add_waitlist_entry(email: str, role: str, feed_count: str, plan_interest: str) -> int:
