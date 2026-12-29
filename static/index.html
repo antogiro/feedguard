@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeedGuard – Google Shopping Feed & Price-Mismatch Auditor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Top Nav -->
+  <header class="border-b border-slate-200 bg-white sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center font-bold text-lg shadow-sm">FG</div>
+        <div>
+          <span class="font-bold text-lg tracking-tight text-slate-900">FeedGuard</span>
+          <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">GMC Health &amp; Schema Auditor</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="#monitoring" class="text-sm font-medium text-slate-600 hover:text-slate-900">Daily Alerts</a>
+        <button onclick="runDemo()" class="text-sm font-semibold px-3.5 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
+          Try Live Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
+
+    <!-- Hero -->
+    <section class="text-center max-w-3xl mx-auto space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">
+        <span>🛡️ Free Instant Audit</span>
+        <span>•</span>
+        <span>No Login Required</span>
+        <span>•</span>
+        <span>XML / CSV / Schema.org</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+        Catch Google Shopping <span class="text-emerald-600">Price Mismatches</span> before Google suspends your account.
+      </h1>
+      <p class="text-slate-600 text-base sm:text-lg">
+        Paste your public Google Merchant Center feed URL. FeedGuard audits your XML/CSV catalog and live-crawls product landing pages to compare <strong>Feed Price vs. Schema.org JSON-LD</strong>, stock status, and 404s in 15 seconds.
+      </p>
+    </section>
+
+    <!-- Input Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-wrap gap-2 mb-5 border-b border-slate-100 pb-4">
+        <button id="tabBtnFeed" onclick="switchMode('feed')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white">
+          Full Feed URL Audit
+        </button>
+        <button id="tabBtnSingle" onclick="switchMode('single')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          Quick Single Product URL Check
+        </button>
+      </div>
+
+      <!-- Mode 1: Full Feed -->
+      <div id="modeFeed" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-7">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Google Shopping Feed URL (XML, RSS, Atom, CSV, TSV)</label>
+            <input id="feedUrlInput" type="url" placeholder="https://yourstore.com/feeds/google-shopping.xml"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Live Sample</label>
+            <select id="sampleSize" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="8">8 pages (fast)</option>
+              <option value="12" selected>12 pages</option>
+              <option value="20">20 pages</option>
+            </select>
+          </div>
+          <div class="md:col-span-3 flex items-end gap-2">
+            <button id="auditBtn" onclick="runLiveAudit()" class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
+              Audit Feed
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Works with Shopify, WooCommerce, Shopware, JTL, Magento, Channable &amp; custom XML/CSV feeds.</span>
+          <button onclick="runDemo()" class="text-emerald-700 font-semibold hover:underline">
+            🚀 No feed handy? Load realistic demo report →
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode 2: Single Product URL -->
+      <div id="modeSingle" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-6">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Live Product Page URL</label>
+            <input id="singleUrlInput" type="url" placeholder="https://yourstore.com/products/running-shoe"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Feed Price</label>
+            <input id="singlePriceInput" type="number" step="0.01" min="0.01" placeholder="49.90"
+              class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Feed Stock</label>
+            <select id="singleAvailInput" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="in_stock">in_stock</option>
+              <option value="out_of_stock">out_of_stock</option>
+            </select>
+          </div>
+          <div class="md:col-span-2 flex items-end">
+            <button id="singleBtn" onclick="runSingleCheck()" class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">
+              Check URL
+            </button>
+          </div>
+        </div>
+        <div id="singleResultBox" class="hidden rounded-xl border p-4 text-sm"></div>
+      </div>
+
+      <!-- Loading / Error Banner -->
+      <div id="statusBanner" class="hidden mt-4 rounded-xl px-4 py-3 text-sm font-medium"></div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="resultsSection" class="hidden space-y-6">
+
+      <!-- Demo Notice -->
+      <div id="demoNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2">
+        <span><strong>Demo Report Loaded:</strong> Showing a typical 1,842-SKU store with 2 price mismatches (stale sale + VAT bug), 1 stock mismatch, and 1 dead 404 URL.</span>
+        <span class="text-xs font-semibold text-amber-700">Paste your own feed URL above to scan live!</span>
+      </div>
+
+      <!-- Score + KPI Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+          <span class="text-xs font-semibold uppercase text-slate-500">GMC Health Score</span>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="kpiScore" class="text-4xl font-extrabold text-slate-900">--</span>
+            <span class="text-sm text-slate-400 font-semibold">/ 100</span>
+          </div>
+          <span id="kpiFormat" class="text-xs text-slate-500 mt-2">--</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+          <span class="text-xs font-semibold uppercase text-slate-500">Price Mismatches</span>
+          <span id="kpiPriceMismatch" class="text-4xl font-extrabold text-red-600 mt-2">0</span>
+          <span class="text-xs text-slate-500 mt-2">Feed vs. Schema.org JSON-LD</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+          <span class="text-xs font-semibold uppercase text-slate-500">Stock Mismatches</span>
+          <span id="kpiStockMismatch" class="text-4xl font-extrabold text-amber-600 mt-2">0</span>
+          <span class="text-xs text-slate-500 mt-2">Burning ad spend on OOS</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+          <span class="text-xs font-semibold uppercase text-slate-500">404 / No Schema</span>
+          <span id="kpiHttpErrors" class="text-4xl font-extrabold text-orange-600 mt-2">0</span>
+          <span class="text-xs text-slate-500 mt-2">Broken pages or missing markup</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+          <span class="text-xs font-semibold uppercase text-slate-500">Feed Catalog Issues</span>
+          <span id="kpiCatalog" class="text-3xl font-extrabold text-slate-900 mt-2">0</span>
+          <span id="kpiCatalogSub" class="text-xs text-slate-500 mt-2">Invalid GTIN / 0-price / dups</span>
+        </div>
+      </div>
+
+      <!-- Live Crawl Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-slate-900">Live Googlebot-Style Crawl Results</h2>
+            <p class="text-xs text-slate-500">Comparing your feed attributes directly against live product page Schema.org markup.</p>
+          </div>
+          <button onclick="downloadCsv()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+            ⬇️ Export Report CSV
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Product / SKU</th>
+                <th class="px-4 py-3">Feed Price</th>
+                <th class="px-4 py-3">Live Schema Price</th>
+                <th class="px-4 py-3">Diagnosis</th>
+              </tr>
+            </thead>
+            <tbody id="liveTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Feed-Level Health Details -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm">Feed File Breakdown</h3>
+          <dl id="feedStatsList" class="grid grid-cols-2 gap-y-2 text-sm"></dl>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm">Sample Feed-Level Warnings</h3>
+          <ul id="feedIssuesList" class="space-y-2 text-xs text-slate-600"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Automated Monitoring Waitlist -->
+    <section id="monitoring" class="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-3">
+          <span class="inline-block text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            Automated Daily Monitoring (Early Access)
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Don't find out from a Google suspension email.
+          </h2>
+          <p class="text-slate-300 text-sm leading-relaxed">
+            FeedGuard checks your feed size, live Schema.org prices, stock status, and 404s <strong>every morning at 7:00 AM</strong> — and pings your <strong>Slack, Email, or Discord</strong> the moment something breaks.
+          </p>
+          <div class="flex flex-wrap gap-4 pt-2 text-xs text-slate-300">
+            <span>✅ <strong>Solo ($29/mo):</strong> 1–3 feeds, daily crawl</span>
+            <span>✅ <strong>Agency ($79/mo):</strong> up to 25 client feeds</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <form id="waitlistForm" onsubmit="submitWaitlist(event)" class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Work Email</label>
+              <input id="wlEmail" type="email" required placeholder="alex@agency.com"
+                class="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Role</label>
+                <select id="wlRole" class="w-full px-2.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                  <option>PPC / SEA Agency</option>
+                  <option>In-House PPC Manager</option>
+                  <option>Store Owner</option>
+                  <option>Developer / Ops</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Feeds</label>
+                <select id="wlFeeds" class="w-full px-2.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                  <option>1–3 feeds</option>
+                  <option>4–15 feeds</option>
+                  <option>15+ feeds</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Plan</label>
+                <select id="wlPlan" class="w-full px-2.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                  <option>Solo ($29/mo)</option>
+                  <option>Agency ($79/mo)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+              Request Early Access
+            </button>
+            <div id="wlMsg" class="hidden text-xs font-medium pt-1"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 pb-6">
+      FeedGuard audits public feed URLs in memory only — no feed files are stored on disk.
+    </footer>
+  </main>
+
+  <script>
+    let lastAuditData = null;
+
+    function switchMode(mode) {
+      document.getElementById('modeFeed').classList.toggle('hidden', mode !== 'feed');
+      document.getElementById('modeSingle').classList.toggle('hidden', mode !== 'single');
+      document.getElementById('tabBtnFeed').className = mode === 'feed'
+        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white'
+        : 'px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      document.getElementById('tabBtnSingle').className = mode === 'single'
+        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white'
+        : 'px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+    }
+
+    function showBanner(msg, type = 'info') {
+      const el = document.getElementById('statusBanner');
+      el.classList.remove('hidden', 'bg-blue-50', 'text-blue-800', 'bg-red-50', 'text-red-800', 'bg-emerald-50', 'text-emerald-800');
+      if (type === 'error') el.classList.add('bg-red-50', 'text-red-800');
+      else if (type === 'success') el.classList.add('bg-emerald-50', 'text-emerald-800');
+      else el.classList.add('bg-blue-50', 'text-blue-800');
+      el.textContent = msg;
+    }
+
+    function hideBanner() {
+      document.getElementById('statusBanner').classList.add('hidden');
+    }
+
+    function statusBadge(status) {
+      const styles = {
+        PRICE_MISMATCH: 'bg-red-100 text-red-800 border-red-200',
+        STOCK_MISMATCH: 'bg-amber-100 text-amber-800 border-amber-200',
+        HTTP_ERROR: 'bg-orange-100 text-orange-800 border-orange-200',
+        NO_SCHEMA: 'bg-purple-100 text-purple-800 border-purple-200',
+        FETCH_ERROR: 'bg-slate-200 text-slate-700 border-slate-300',
+        OK: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      };
+      const labels = {
+        PRICE_MISMATCH: 'PRICE MISMATCH',
+        STOCK_MISMATCH: 'STOCK MISMATCH',
+        HTTP_ERROR: 'HTTP 404/ERR',
+        NO_SCHEMA: 'NO SCHEMA',
+        FETCH_ERROR: 'TIMEOUT',
+        OK: 'OK',
+      };
+      return `<span class="inline-block px-2 py-0.5 text-xs font-bold rounded-md border ${styles[status] || styles.FETCH_ERROR}">${labels[status] || status}</span>`;
+    }
+
+    function renderAudit(data) {
+      lastAuditData = data;
+      document.getElementById('resultsSection').classList.remove('hidden');
+      document.getElementById('demoNotice').classList.toggle('hidden', !data.is_demo);
+
+      const scoreEl = document.getElementById('kpiScore');
+      scoreEl.textContent = data.health_score;
+      scoreEl.className = 'text-4xl font-extrabold ' + (
+        data.health_score >= 85 ? 'text-emerald-600' : data.health_score >= 60 ? 'text-amber-600' : 'text-red-600'
+      );
+      document.getElementById('kpiFormat').textContent = `${data.health.total_items.toLocaleString()} items • ${data.health.format_detected}`;
+      document.getElementById('kpiPriceMismatch').textContent = data.summary.price_mismatches;
+      document.getElementById('kpiStockMismatch').textContent = data.summary.stock_mismatches;
+      document.getElementById('kpiHttpErrors').textContent = data.summary.http_errors + data.summary.no_schema;
+
+      const catIssues = data.health.invalid_gtin + data.health.missing_or_zero_price + data.health.duplicate_ids;
+      document.getElementById('kpiCatalog').textContent = catIssues;
+      document.getElementById('kpiCatalogSub').textContent = `${data.health.invalid_gtin} bad GTIN • ${data.health.missing_or_zero_price} zero-price • ${data.health.duplicate_ids} dups`;
+
+      const tbody = document.getElementById('liveTableBody');
+      tbody.innerHTML = data.live_checks.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 whitespace-nowrap">${statusBadge(r.status)}</td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-900">${escapeHtml(r.title || r.item_id)}</div>
+            <div class="text-xs text-slate-400 truncate max-w-xs">${escapeHtml(r.item_id)} • <a href="${escapeHtml(r.link)}" target="_blank" rel="noopener" class="hover:underline text-blue-600">open page ↗</a></div>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap font-mono text-xs">${r.feed_price != null ? r.feed_price.toFixed(2) + ' ' + r.currency : '—'}</td>
+          <td class="px-4 py-3 whitespace-nowrap font-mono text-xs">${r.live_price != null ? r.live_price.toFixed(2) + ' ' + r.currency : '—'}</td>
+          <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(r.detail)}</td>
+        </tr>
+      `).join('');
+
+      const h = data.health;
+      document.getElementById('feedStatsList').innerHTML = [
+        ['Total Products', h.total_items.toLocaleString()],
+        ['In Stock / OOS', `${h.in_stock_count} / ${h.out_of_stock_count}`],
+        ['Missing GTIN/EAN', h.missing_gtin],
+        ['Invalid GTIN Checksum', h.invalid_gtin],
+        ['Missing / 0.00 Price', h.missing_or_zero_price],
+        ['Missing Image Links', h.missing_image],
+        ['Duplicate IDs', h.duplicate_ids],
+        ['Live URLs Checked', data.summary.checked_urls],
+      ].map(([k, v]) => `<dt class="text-slate-500">${k}</dt><dd class="font-semibold text-slate-900 text-right">${v}</dd>`).join('');
+
+      const issuesEl = document.getElementById('feedIssuesList');
+      if (h.sample_issues && h.sample_issues.length > 0) {
+        issuesEl.innerHTML = h.sample_issues.map(i => `
+          <li class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+            <span class="font-semibold text-slate-800">${escapeHtml(i.id || 'Item')}</span> (${escapeHtml(i.title)}): <span class="text-red-700">${escapeHtml(i.issue)}</span>
+          </li>
+        `).join('');
+      } else {
+        issuesEl.innerHTML = '<li class="text-emerald-700 font-medium">✅ No feed-level structural issues found.</li>';
+      }
+
+      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function runDemo() {
+      showBanner('Loading demo audit report...', 'info');
+      try {
+        const resp = await fetch('/api/demo');
+        const data = await resp.json();
+        hideBanner();
+        renderAudit(data);
+      } catch (e) {
+        showBanner('Failed to load demo: ' + e.message, 'error');
+      }
+    }
+
+    async function runLiveAudit() {
+      const feedUrl = document.getElementById('feedUrlInput').value.trim();
+      const sampleSize = parseInt(document.getElementById('sampleSize').value, 10);
+      if (!feedUrl) {
+        showBanner('Please paste a public Google Shopping feed URL first.', 'error');
+        return;
+      }
+      const btn = document.getElementById('auditBtn');
+      btn.disabled = true;
+      btn.textContent = 'Crawling...';
+      showBanner(`Downloading feed and live-crawling ${sampleSize} product pages (takes ~5–15 seconds)...`, 'info');
+      try {
+        const resp = await fetch('/api/audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feed_url: feedUrl, sample_size: sampleSize }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Audit failed');
+        hideBanner();
+        renderAudit(data);
+      } catch (e) {
+        showBanner('Error: ' + e.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Audit Feed';
+      }
+    }
+
+    async function runSingleCheck() {
+      const productUrl = document.getElementById('singleUrlInput').value.trim();
+      const expectedPrice = parseFloat(document.getElementById('singlePriceInput').value);
+      const expectedAvail = document.getElementById('singleAvailInput').value;
+      const box = document.getElementById('singleResultBox');
+      if (!productUrl || isNaN(expectedPrice) || expectedPrice <= 0) {
+        showBanner('Please enter both a valid product URL and expected feed price.', 'error');
+        return;
+      }
+      hideBanner();
+      const btn = document.getElementById('singleBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      try {
+        const resp = await fetch('/api/audit-single', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_url: productUrl, expected_price: expectedPrice, expected_availability: expectedAvail }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Check failed');
+        box.classList.remove('hidden');
+        box.className = 'rounded-xl border p-4 text-sm ' + (data.status === 'OK' ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200');
+        box.innerHTML = `
+          <div class="flex items-center gap-2 mb-1">${statusBadge(data.status)} <strong>${escapeHtml(data.detail)}</strong></div>
+          <div class="text-xs text-slate-600">HTTP ${data.http_status || 'Err'} • Schema.org found: ${data.schema_found ? 'Yes' : 'No'} • Live Availability: ${escapeHtml(data.live_availability)}</div>
+        `;
+      } catch (e) {
+        showBanner('Error: ' + e.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check URL';
+      }
+    }
+
+    async function submitWaitlist(e) {
+      e.preventDefault();
+      const msg = document.getElementById('wlMsg');
+      msg.classList.remove('hidden', 'text-emerald-400', 'text-red-400');
+      try {
+        const resp = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('wlEmail').value,
+            role: document.getElementById('wlRole').value,
+            feed_count: document.getElementById('wlFeeds').value,
+            plan_interest: document.getElementById('wlPlan').value,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Failed');
+        msg.classList.add('text-emerald-400');
+        msg.textContent = '✅ You are on the early-access list! We will notify you as soon as daily monitoring opens.';
+        document.getElementById('waitlistForm').reset();
+      } catch (err) {
+        msg.classList.add('text-red-400');
+        msg.textContent = '❌ ' + err.message;
+      }
+    }
+
+    function downloadCsv() {
+      if (!lastAuditData) return;
+      const rows = [['Status', 'SKU', 'Title', 'URL', 'Feed Price', 'Live Schema Price', 'Currency', 'Feed Stock', 'Live Stock', 'Diagnosis']];
+      for (const r of lastAuditData.live_checks) {
+        rows.push([
+          r.status, r.item_id, r.title, r.link,
+          r.feed_price ?? '', r.live_price ?? '', r.currency,
+          r.feed_availability, r.live_availability, r.detail
+        ]);
+      }
+      const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'feedguard_audit_report.csv';
+      a.click();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+  </script>
+</body>
+</html>
